@@ -111,7 +111,10 @@ vendor_css() {
 check_json() {
   local out="$dest/arcadedb-tokens.json" meta="$dest/arcadedb-tokens.json.source" want=$1 have recorded
   if [ -e "$out" ]; then
-    recorded=$(sed -n 's/^source-sha256: //p' "$meta" 2>/dev/null | head -1)
+    recorded=
+    if [ -f "$meta" ]; then
+      recorded=$(sed -n '/^source-sha256: /{s/^source-sha256: //;p;q;}' "$meta")
+    fi
     have=$(sha < "$out")
     if [ "$have" != "$recorded" ]; then
       if [ "$check" = 1 ]; then echo "x $out was edited here (or has no source file)" >&2; status=1; return; fi
