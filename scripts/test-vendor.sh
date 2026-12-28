@@ -27,9 +27,14 @@ if scripts/vendor.sh "$tmp/out" --check >/dev/null 2>&1; then fail "--check pass
 scripts/vendor.sh "$tmp/out" --force >/dev/null || fail "--force must overwrite"
 scripts/vendor.sh "$tmp/out" --check >/dev/null || fail "--check after --force must pass"
 
-# Same for the JSON copy.
+# A valid copy from an earlier commit would get a new header on a successful run.
+sed 's/^ \* commit: .*/ * commit: 0000000000000000000000000000000000000000/' "$tmp/out/arcadedb-tokens.css" > "$tmp/previous.css"
+cp "$tmp/previous.css" "$tmp/out/arcadedb-tokens.css"
 echo " " >> "$tmp/out/arcadedb-tokens.json"
 if scripts/vendor.sh "$tmp/out" --json >/dev/null 2>&1; then fail "overwrote a locally edited JSON copy"; fi
+cmp "$tmp/previous.css" "$tmp/out/arcadedb-tokens.css" || fail "rewrote CSS before refusing the edited JSON copy"
+scripts/vendor.sh "$tmp/out" --json --force >/dev/null
+scripts/vendor.sh "$tmp/out" --json --check >/dev/null || fail "both copies must pass after --force"
 
 # A file with no header is treated as edited.
 printf 'a { color: red; }\n' > "$tmp/plain.css"; mkdir "$tmp/plain"; cp "$tmp/plain.css" "$tmp/plain/arcadedb-tokens.css"

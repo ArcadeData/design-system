@@ -68,9 +68,8 @@ body_of() {
 recorded_hash() { sed -n 's/^ \* source-sha256: \([0-9a-f]\{64\}\)$/\1/p' "$1" | head -1; }
 
 status=0
-vendor_css() {
-  local src=css/tokens.css out="$dest/arcadedb-tokens.css" want have recorded
-  want=$(sha < "$src")
+check_css() {
+  local out="$dest/arcadedb-tokens.css" want=$1 have recorded
   if [ -e "$out" ]; then
     recorded=$(recorded_hash "$out")
     have=$(body_of "$out" | sha)
@@ -90,6 +89,10 @@ vendor_css() {
     else echo "ok $out matches this checkout"; fi
     return
   fi
+}
+
+vendor_css() {
+  local src=css/tokens.css out="$dest/arcadedb-tokens.css" want=$1
   {
     echo "/*"
     echo " * Vendored copy. Do not edit here."
@@ -105,9 +108,8 @@ vendor_css() {
   echo "vendored css/tokens.css ($(git rev-parse --short HEAD)) into $out"
 }
 
-vendor_json() {
-  local src=tokens.json out="$dest/arcadedb-tokens.json" meta="$dest/arcadedb-tokens.json.source" want have recorded
-  want=$(sha < "$src")
+check_json() {
+  local out="$dest/arcadedb-tokens.json" meta="$dest/arcadedb-tokens.json.source" want=$1 have recorded
   if [ -e "$out" ]; then
     recorded=$(sed -n 's/^source-sha256: //p' "$meta" 2>/dev/null | head -1)
     have=$(sha < "$out")
@@ -126,6 +128,10 @@ vendor_json() {
     else echo "ok $out matches this checkout"; fi
     return
   fi
+}
+
+vendor_json() {
+  local src=tokens.json out="$dest/arcadedb-tokens.json" meta="$dest/arcadedb-tokens.json.source" want=$1
   cp "$src" "$out.new" && mv "$out.new" "$out"
   { echo "Vendored copy of tokens.json. Do not edit it here."
     echo "source: $repo_url"
@@ -134,6 +140,14 @@ vendor_json() {
   echo "vendored tokens.json into $out"
 }
 
-vendor_css
-if [ "$with_json" = 1 ] || { [ "$check" = 1 ] && [ -e "$dest/arcadedb-tokens.json" ]; }; then vendor_json; fi
-exit "$status"
+# Validate every requested copy before writing either one.
+css_hash=$(sha < css/tokens.css)
+check_css "$css_hash"
+if [ "$with_json" = 1 ] || { [ "$check" = 1 ] && [ -e "$dest/arcadedb-tokens.json" ]; }; then
+  json_hash=$(sha < tokens.json)
+  check_json "$json_hash"
+fi
+if [ "$check" = 1 ]; then exit "$status"; fi
+
+vendor_css "$css_hash"
+if [ "$with_json" = 1 ]; then vendor_json "$json_hash"; fi
