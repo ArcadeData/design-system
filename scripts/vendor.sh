@@ -58,7 +58,12 @@ commit=$(git rev-parse HEAD)
 repo_url="https://github.com/ArcadeData/design-system"
 
 # body_of <file>: everything after the header, which ends at the first line that is exactly " */".
-body_of() { awk 'f{print} !f && $0==" */"{f=1}' "$1"; }
+body_of() {
+  local end
+  end=$(awk '$0==" */"{print NR; exit}' "$1")
+  # Let tail copy the bytes unchanged. Printing lines with awk adds a final newline.
+  if [ -n "$end" ]; then tail -n "+$((end + 1))" "$1"; fi
+}
 # recorded_hash <file>: the "source-sha256" value from the header, or empty.
 recorded_hash() { sed -n 's/^ \* source-sha256: \([0-9a-f]\{64\}\)$/\1/p' "$1" | head -1; }
 

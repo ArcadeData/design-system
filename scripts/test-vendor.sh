@@ -12,6 +12,14 @@ grep -q "^ \* commit: $(git rev-parse HEAD)$" "$tmp/out/arcadedb-tokens.css" || 
 scripts/vendor.sh "$tmp/out" --json >/dev/null || fail "a clean second run must succeed"
 scripts/vendor.sh "$tmp/out" --check >/dev/null || fail "--check on a fresh copy must pass"
 
+# Removing the final newline changes the body hash even though the CSS still renders.
+css="$tmp/out/arcadedb-tokens.css"
+printf '%s' "$(cat "$css")" > "$tmp/without-newline"
+mv "$tmp/without-newline" "$css"
+if scripts/vendor.sh "$tmp/out" --check >/dev/null 2>&1; then fail "--check missed a missing final newline"; fi
+if scripts/vendor.sh "$tmp/out" >/dev/null 2>&1; then fail "overwrote CSS missing its final newline"; fi
+scripts/vendor.sh "$tmp/out" --force >/dev/null
+
 # A hand edit of the CSS must stop the next vendor run, and --check must report it.
 echo ".local-edit { color: red; }" >> "$tmp/out/arcadedb-tokens.css"
 if scripts/vendor.sh "$tmp/out" >/dev/null 2>&1; then fail "overwrote a locally edited CSS copy"; fi
