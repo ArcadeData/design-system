@@ -47,6 +47,8 @@ The vendored copy must not be edited. If a copy was edited by hand, `vendor.sh` 
 
 `scripts/vendor.sh <dest> --check` changes nothing. It exits 1 if the copy is missing, was edited, or is older than this checkout, so a consumer can run it in CI.
 
+If either the JSON file or its `.source` file is present, `--check` checks both. Use `--json --check` in CI to require both even if someone removes the pair.
+
 ### Light and dark
 
 The system setting decides (`prefers-color-scheme`). To give the reader a switch, set `data-theme="light"` or `data-theme="dark"` on `<html>`. Remove the attribute to follow the system again. The docs site does this today.

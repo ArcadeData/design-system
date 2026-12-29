@@ -12,6 +12,16 @@ grep -q "^ \* commit: $(git rev-parse HEAD)$" "$tmp/out/arcadedb-tokens.css" || 
 scripts/vendor.sh "$tmp/out" --json >/dev/null || fail "a clean second run must succeed"
 scripts/vendor.sh "$tmp/out" --check >/dev/null || fail "--check on a fresh copy must pass"
 
+# Either file of the JSON pair tells --check the consumer uses JSON.
+mv "$tmp/out/arcadedb-tokens.json" "$tmp/saved.json"
+if scripts/vendor.sh "$tmp/out" --check >"$tmp/log" 2>&1; then fail "--check accepted missing JSON"; fi
+grep -q "arcadedb-tokens.json is missing" "$tmp/log" || fail "missing JSON gave no explanation"
+mv "$tmp/saved.json" "$tmp/out/arcadedb-tokens.json"
+
+scripts/vendor.sh "$tmp/css-only" >/dev/null
+scripts/vendor.sh "$tmp/css-only" --check >/dev/null || fail "CSS-only consumer needs no JSON"
+if scripts/vendor.sh "$tmp/css-only" --json --check >/dev/null 2>&1; then fail "explicit --json must require JSON"; fi
+
 # Removing the final newline changes the body hash even though the CSS still renders.
 css="$tmp/out/arcadedb-tokens.css"
 printf '%s' "$(cat "$css")" > "$tmp/without-newline"

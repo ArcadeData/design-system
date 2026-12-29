@@ -146,7 +146,10 @@ vendor_json() {
 # Validate every requested copy before writing either one.
 css_hash=$(sha < css/tokens.css)
 check_css "$css_hash"
-if [ "$with_json" = 1 ] || { [ "$check" = 1 ] && [ -e "$dest/arcadedb-tokens.json" ]; }; then
+if [ "$check" = 1 ] && { [ -e "$dest/arcadedb-tokens.json" ] || [ -e "$dest/arcadedb-tokens.json.source" ]; }; then
+  with_json=1
+fi
+if [ "$with_json" = 1 ]; then
   json_hash=$(sha < tokens.json)
   check_json "$json_hash"
 fi
